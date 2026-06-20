@@ -330,18 +330,55 @@ mark { background: #f5d77a; color: #3a2e00; border-radius: 2px; padding: 0 2px; 
 }
 #toast.show { transform: translateX(-50%) translateY(0); }
 
-/* Export button */
+/* Export/Import buttons */
+.header-btns { display: flex; gap: 6px; }
 .export-btn {
   border: 0.5px solid var(--border);
   background: transparent;
   color: var(--text-secondary);
-  padding: 7px 14px;
+  padding: 7px 12px;
   border-radius: var(--radius-sm);
   font-size: 13px;
   cursor: pointer;
   font-family: var(--sans);
 }
 .export-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+.import-btn {
+  border: 0.5px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--sans);
+}
+.import-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+/* Import confirm overlay */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.overlay.show { display: flex; }
+.dialog {
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  max-width: 320px;
+  width: 90%;
+}
+.dialog h3 { font-size: 15px; font-weight: 500; margin-bottom: 8px; }
+.dialog p { font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 1.25rem; }
+.dialog-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.dialog-btns button { padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; font-family: var(--sans); border: 0.5px solid var(--border); background: transparent; color: var(--text-primary); }
+.dialog-btns .btn-danger { background: #c0392b; color: #fff; border-color: transparent; }
+.dialog-btns .btn-danger:hover { opacity: 0.88; }
 
 @media (max-width: 480px) {
   .section { padding: 1rem; }
@@ -353,8 +390,25 @@ mark { background: #f5d77a; color: #3a2e00; border-radius: 2px; padding: 0 2px; 
 
 <header>
   <div class="app-title">100年日記<span>100-year diary</span></div>
-  <button class="export-btn" onclick="exportData()" title="データをエクスポート">↓ エクスポート</button>
+  <div class="header-btns">
+    <button class="import-btn" onclick="triggerImport()">↑ インポート</button>
+    <button class="export-btn" onclick="exportData()">↓ エクスポート</button>
+  </div>
 </header>
+
+<input type="file" id="file-input" accept=".json" style="display:none" onchange="handleImportFile(event)">
+
+<div class="overlay" id="import-overlay">
+  <div class="dialog">
+    <h3>データをインポート</h3>
+    <p id="import-msg"></p>
+    <div class="dialog-btns">
+      <button onclick="closeOverlay()">キャンセル</button>
+      <button class="btn-danger" id="import-merge-btn" onclick="doImport('merge')">追加で取り込む</button>
+      <button class="btn-danger" onclick="doImport('replace')">置き換える</button>
+    </div>
+  </div>
+</div>
 
 <nav>
   <button class="active" onclick="switchTab('write', this)">書く</button>
@@ -568,6 +622,52 @@ function jumpToDate(key) {
 
 function esc(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function triggerImport() {
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-input').click();
+}
+
+let pendingImport = null;
+
+function handleImportFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (typeof data !== 'object' || Array.isArray(data)) throw new Error();
+      pendingImport = data;
+      const count = Object.keys(data).length;
+      const existCount = Object.keys(entries).length;
+      document.getElementById('import-msg').textContent =
+        `${count}件の日記が見つかりました。現在の日記（${existCount}件）に追加で取り込むか、すべて置き換えますか？`;
+      document.getElementById('import-overlay').classList.add('show');
+    } catch {
+      showToast('ファイルの形式が正しくありません');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function doImport(mode) {
+  if (!pendingImport) return;
+  if (mode === 'replace') {
+    entries = pendingImport;
+  } else {
+    entries = Object.assign({}, pendingImport, entries);
+  }
+  persist();
+  updateWriteView();
+  closeOverlay();
+  showToast(`インポートしました（${Object.keys(pendingImport).length}件）`);
+  pendingImport = null;
+}
+
+function closeOverlay() {
+  document.getElementById('import-overlay').classList.remove('show');
 }
 
 function exportData() {
