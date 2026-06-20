@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>100年日記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3ee;
+  --bg-card: #ffffff;
+  --bg-surface: #eeeae2;
+  --text-primary: #1a1a18;
+  --text-secondary: #6b6860;
+  --text-hint: #a09e98;
+  --border: rgba(26,26,24,0.12);
+  --border-hover: rgba(26,26,24,0.25);
+  --accent: #3d5a3e;
+  --accent-light: #d6e8d7;
+  --accent-text: #2a3f2b;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --serif: 'Noto Serif JP', serif;
+  --sans: 'Noto Sans JP', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141412;
+    --bg-card: #1e1e1b;
+    --bg-surface: #252522;
+    --text-primary: #f0ede6;
+    --text-secondary: #9a9790;
+    --text-hint: #5c5a56;
+    --border: rgba(240,237,230,0.1);
+    --border-hover: rgba(240,237,230,0.22);
+    --accent: #6a9b6c;
+    --accent-light: #1e2e1f;
+    --accent-text: #a8cfa9;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 0.5px solid var(--border);
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+.app-title {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+.app-title span {
+  font-size: 11px;
+  font-family: var(--sans);
+  font-weight: 400;
+  color: var(--text-hint);
+  margin-left: 8px;
+  letter-spacing: 0;
+}
+
+/* Nav tabs */
+nav {
+  position: sticky;
+  top: 56px;
+  z-index: 9;
+  background: var(--bg);
+  display: flex;
+  border-bottom: 0.5px solid var(--border);
+}
+nav button {
+  flex: 1;
+  padding: 12px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  position: relative;
+  transition: color 0.15s;
+}
+nav button.active {
+  color: var(--accent);
+  font-weight: 500;
+}
+nav button.active::after {
+  content: '';
+  position: absolute;
+  bottom: -0.5px;
+  left: 20%;
+  right: 20%;
+  height: 1.5px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+/* Main */
+main { flex: 1; }
+.section { display: none; padding: 1.25rem; max-width: 680px; margin: 0 auto; }
+.section.active { display: block; }
+
+/* Write section */
+.date-nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 1.25rem;
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.date-nav button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 12px 16px;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  transition: background 0.12s;
+}
+.date-nav button:hover { background: var(--bg-surface); }
+.date-display {
+  flex: 1;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 12px 0;
+}
+.date-display:hover { color: var(--accent); }
+input[type="date"] {
+  font-family: var(--sans);
+  font-size: 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  width: 160px;
+  padding: 12px 0;
+  text-align: center;
+}
+input[type="date"]:focus { outline: none; }
+
+textarea {
+  width: 100%;
+  min-height: 52vh;
+  padding: 1rem 1.1rem;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  resize: none;
+  transition: border-color 0.15s;
+}
+textarea:focus { outline: none; border-color: var(--border-hover); }
+textarea::placeholder { color: var(--text-hint); font-family: var(--sans); font-size: 14px; }
+
+.entry-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+.char-count { font-size: 12px; color: var(--text-hint); }
+.save-btn {
+  padding: 9px 22px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.save-btn:hover { opacity: 0.88; }
+.save-btn:active { transform: scale(0.97); }
+.save-btn.saved { background: var(--accent-light); color: var(--accent-text); }
+
+/* On this day */
+.otd-heading {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.otd-sub {
+  font-size: 12px;
+  color: var(--text-hint);
+  margin-bottom: 1.25rem;
+}
+.year-card {
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  margin-bottom: 12px;
+}
+.year-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.year-tag .ago {
+  background: var(--accent-light);
+  color: var(--accent-text);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+.year-text {
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Search */
+.search-wrap {
+  position: relative;
+  margin-bottom: 1rem;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-hint);
+  pointer-events: none;
+}
+input[type="search"] {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+input[type="search"]:focus { outline: none; border-color: var(--border-hover); }
+input[type="search"]::placeholder { color: var(--text-hint); }
+.result-count { font-size: 12px; color: var(--text-hint); margin-bottom: 12px; }
+.result-card {
+  background: var(--bg-card);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.result-card:hover { border-color: var(--border-hover); }
+.result-date { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.result-snippet { font-size: 14px; line-height: 1.65; color: var(--text-primary); white-space: pre-wrap; word-break: break-word; }
+mark { background: #f5d77a; color: #3a2e00; border-radius: 2px; padding: 0 2px; }
+@media (prefers-color-scheme: dark) {
+  mark { background: #6b5500; color: #f5e0a0; }
+}
+
+/* Empty state */
+.empty {
+  text-align: center;
+  padding: 4rem 1rem 2rem;
+  color: var(--text-hint);
+}
+.empty-icon {
+  font-size: 40px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+.empty p { font-size: 14px; line-height: 1.7; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--text-primary);
+  color: var(--bg);
+  padding: 10px 22px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: transform 0.22s cubic-bezier(.4,0,.2,1);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 100;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Export button */
+.export-btn {
+  border: 0.5px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--sans);
+}
+.export-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+@media (max-width: 480px) {
+  .section { padding: 1rem; }
+  textarea { min-height: 55vw; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="app-title">100年日記<span>100-year diary</span></div>
+  <button class="export-btn" onclick="exportData()" title="データをエクスポート">↓ エクスポート</button>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('write', this)">書く</button>
+  <button onclick="switchTab('today', this)">この日</button>
+  <button onclick="switchTab('search', this)">検索</button>
+</nav>
+
+<main>
+  <!-- 書く -->
+  <section id="section-write" class="section active">
+    <div class="date-nav">
+      <button onclick="changeDate(-1)" aria-label="前の日">&#8249;</button>
+      <div class="date-display" title="日付を変更">
+        <input type="date" id="date-picker" onchange="onDatePick()">
+      </div>
+      <button onclick="changeDate(1)" aria-label="次の日">&#8250;</button>
+    </div>
+    <textarea id="entry-area" placeholder="今日の出来事や気持ちを書いてください..."></textarea>
+    <div class="entry-meta">
+      <span class="char-count" id="char-count"></span>
+      <button class="save-btn" id="save-btn" onclick="saveEntry()">保存する</button>
+    </div>
+  </section>
+
+  <!-- この日 -->
+  <section id="section-today" class="section">
+    <div id="otd-content"></div>
+  </section>
+
+  <!-- 検索 -->
+  <section id="section-search" class="section">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="search" id="search-input" placeholder="キーワードで検索..." oninput="doSearch()" aria-label="日記を検索">
+    </div>
+    <div id="search-results"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const STORAGE_KEY = '100nen-diary-entries';
+let entries = {};
+let currentDate = new Date();
+currentDate.setHours(0,0,0,0);
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) entries = JSON.parse(raw);
+  } catch(e) { entries = {}; }
+}
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function dateKey(d) {
+  return d.toISOString().slice(0,10);
+}
+
+function formatJP(d) {
+  const wd = ['日','月','火','水','木','金','土'][d.getDay()];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${wd}）`;
+}
+
+function toInputVal(d) {
+  return d.toISOString().slice(0,10);
+}
+
+function updateWriteView() {
+  document.getElementById('date-picker').value = toInputVal(currentDate);
+  const key = dateKey(currentDate);
+  document.getElementById('entry-area').value = entries[key] || '';
+  updateCharCount();
+  updateSaveBtn();
+}
+
+function updateCharCount() {
+  const len = document.getElementById('entry-area').value.length;
+  document.getElementById('char-count').textContent = len > 0 ? `${len.toLocaleString()}文字` : '';
+}
+
+function updateSaveBtn() {
+  const btn = document.getElementById('save-btn');
+  const key = dateKey(currentDate);
+  const current = document.getElementById('entry-area').value;
+  const saved = entries[key] || '';
+  btn.classList.toggle('saved', current === saved && saved !== '');
+  btn.textContent = (current === saved && saved !== '') ? '保存済み ✓' : '保存する';
+}
+
+document.getElementById('entry-area').addEventListener('input', () => {
+  updateCharCount();
+  updateSaveBtn();
+});
+
+function changeDate(delta) {
+  currentDate.setDate(currentDate.getDate() + delta);
+  updateWriteView();
+}
+
+function onDatePick() {
+  const val = document.getElementById('date-picker').value;
+  if (val) {
+    currentDate = new Date(val + 'T00:00:00');
+    updateWriteView();
+  }
+}
+
+function saveEntry() {
+  const text = document.getElementById('entry-area').value.trim();
+  const key = dateKey(currentDate);
+  if (text) entries[key] = text;
+  else delete entries[key];
+  persist();
+  showToast(text ? '保存しました' : '削除しました');
+  updateSaveBtn();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'today') renderOnThisDay();
+  if (name === 'search') {
+    document.getElementById('search-input').value = '';
+    document.getElementById('search-results').innerHTML = '';
+    document.getElementById('search-input').focus();
+  }
+}
+
+function renderOnThisDay() {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const thisYear = today.getFullYear();
+  const mmdd = toInputVal(today).slice(5);
+  const matches = Object.entries(entries)
+    .filter(([k]) => k.slice(5) === mmdd && parseInt(k) !== thisYear)
+    .map(([k, v]) => ({ year: parseInt(k), key: k, text: v }))
+    .sort((a, b) => b.year - a.year);
+
+  const m = today.getMonth() + 1;
+  const d = today.getDate();
+  let html = `<div class="otd-heading">${m}月${d}日の記録</div>`;
+
+  if (matches.length === 0) {
+    html += `<div class="otd-sub">過去の記録はまだありません</div>
+    <div class="empty"><div class="empty-icon">📖</div><p>この日付に日記を書き続けると<br>ここに過去の記録が表示されます</p></div>`;
+  } else {
+    html += `<div class="otd-sub">${matches.length}件の記録が見つかりました</div>`;
+    for (const m of matches) {
+      const ago = thisYear - m.year;
+      html += `<div class="year-card">
+        <div class="year-tag">
+          <span>${m.year}年</span>
+          <span class="ago">${ago}年前</span>
+        </div>
+        <div class="year-text">${esc(m.text)}</div>
+      </div>`;
+    }
+  }
+  document.getElementById('otd-content').innerHTML = html;
+}
+
+function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  const container = document.getElementById('search-results');
+  if (!q) { container.innerHTML = ''; return; }
+
+  const results = Object.entries(entries)
+    .filter(([, v]) => v.includes(q))
+    .map(([k, v]) => ({ key: k, text: v }))
+    .sort((a, b) => b.key.localeCompare(a.key));
+
+  if (results.length === 0) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><p>「${esc(q)}」に一致する日記は<br>見つかりませんでした</p></div>`;
+    return;
+  }
+
+  const qEsc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(qEsc, 'g');
+  let html = `<div class="result-count">${results.length}件見つかりました</div>`;
+  for (const r of results) {
+    const d = new Date(r.key + 'T00:00:00');
+    const snippet = esc(r.text).replace(new RegExp(qEsc.replace(/&amp;/g,'&amp;amp;'), 'g'), `<mark>${esc(q)}</mark>`);
+    html += `<div class="result-card" onclick="jumpToDate('${r.key}')">
+      <div class="result-date">${formatJP(d)}</div>
+      <div class="result-snippet">${snippet}</div>
+    </div>`;
+  }
+  container.innerHTML = html;
+}
+
+function jumpToDate(key) {
+  currentDate = new Date(key + 'T00:00:00');
+  switchTab('write', document.querySelector('nav button'));
+  updateWriteView();
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function exportData() {
+  const data = JSON.stringify(entries, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `100nen-diary-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('エクスポートしました');
+}
+
+load();
+updateWriteView();
+</script>
+</body>
+</html>
